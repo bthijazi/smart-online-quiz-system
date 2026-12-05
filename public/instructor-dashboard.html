@@ -544,22 +544,41 @@
                     badge.textContent = q.status;
                     td4.appendChild(badge);
                     const td5 = document.createElement("td");
-                    const grp = document.createElement("div"); grp.className = "action-group";
-                    const ed = document.createElement("button"); ed.type = "button"; ed.className = "small-button"; ed.textContent = "Edit / Questions"; ed.dataset.edit = String(q.quiz_id);
+                    const grp = document.createElement("div");
+                    grp.className = "action-group";
+
+                    const ed = document.createElement("button");
+                    ed.type = "button";
+                    ed.className = "small-button";
+                    ed.textContent = "Edit / Questions";
+                    ed.dataset.edit = String(q.quiz_id);
                     grp.appendChild(ed);
-                    if (q.result_release_mode === "manual" && !q.results_released) {
-                        const relBtn = document.createElement("button");
-                        relBtn.type = "button";
-                        relBtn.className = "small-button";
-                        relBtn.textContent = q.results_released ? "Hide Results" : "Show Results";
-                        relBtn.style.background = q.results_released ? "#fef3c7" : "#dcfce7";
-                        relBtn.style.color = q.results_released ? "#92400e" : "#15803d";
-                        relBtn.dataset.release = String(q.quiz_id);
-                        grp.appendChild(relBtn);
-                    }
-                    const del = document.createElement("button"); del.type = "button"; del.className = "small-button danger"; del.textContent = "Delete"; del.dataset.delQuiz = String(q.quiz_id);
+
+                    const rel = document.createElement("button");
+                    rel.type = "button";
+                    rel.className = "small-button";
+                    rel.textContent = q.results_released ? "Hide Results" : "Show Results";
+                    rel.style.background = q.results_released ? "#fef3c7" : "#dcfce7";
+                    rel.style.color = q.results_released ? "#92400e" : "#15803d";
+                    rel.dataset.release = String(q.quiz_id);
+                    grp.appendChild(rel);
+
+                    const ans = document.createElement("button");
+                    ans.type = "button";
+                    ans.className = "small-button";
+                    ans.textContent = q.show_answers ? "Hide Answers" : "Show Answers";
+                    ans.dataset.toggleAns = String(q.quiz_id);
+                    grp.appendChild(ans);
+
+                    const del = document.createElement("button");
+                    del.type = "button";
+                    del.className = "small-button danger";
+                    del.textContent = "Delete";
+                    del.dataset.delQuiz = String(q.quiz_id);
                     grp.appendChild(del);
+
                     td5.appendChild(grp);
+
                     tr.append(td1, td2, td3, td4, td5);
                     tbody.appendChild(tr);
                 });
@@ -877,6 +896,17 @@
                     notify(res.message);
                     loadAllData();
                 }
+                if (e.target.dataset.release && confirm("Change result visibility for students?")) {
+                    const res = await apiRequest("/instructor/quizzes/" + e.target.dataset.release + "/release-results", "POST");
+                    notify(res.message);
+                    loadAllData();
+                }
+                if (e.target.dataset.toggleAns) {
+                    const res = await apiRequest("/instructor/quizzes/" + e.target.dataset.toggleAns + "/toggle-answers", "POST");
+                    notify(res.message);
+                    loadAllData();
+                }
+
                 if (e.target.dataset.delQuiz && confirm("Delete quiz?")) { await apiRequest("/instructor/quizzes/" + e.target.dataset.delQuiz, "DELETE"); loadAllData(); }
                 if (e.target.dataset.delQ && confirm("Delete question?")) { await apiRequest("/instructor/questions/" + e.target.dataset.delQ, "DELETE"); loadAllData(); }
                 if (e.target.dataset.review) { sessionStorage.setItem("selectedAttemptId", e.target.dataset.review); window.location.href = "review.html"; }
