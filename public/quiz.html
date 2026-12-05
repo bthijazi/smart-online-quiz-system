@@ -159,10 +159,21 @@
                 return;
             }
 
-            let attemptId = null, quizData = null, questions = [];
-            let perPage = 1, currentPage = 0, allowBacktrack = true;
+            let attemptId = null;
+            let quizData = null;
+            let questions = [];
+            let perPage = 1;
+            let currentPage = 0;
+            let allowBacktrack = true;
             let answers = {};
-            let tabSwitches = 0, mouseLeaves = 0, copyPasteAttempts = 0, isSubmitting = false;
+            let tabSwitches = 0;
+            let mouseLeaves = 0;
+            let copyPasteAttempts = 0;
+            let isSubmitting = false;
+            let isNetworkPaused = false;
+            let pendingAutoSubmit = false;
+            let disconnectedAt = null;
+            let hadSuspiciousActionBeforeDrop = false;
 
             function notifyWarning(msg) {
                 let warn = document.getElementById("antiCheatToast");
@@ -175,20 +186,27 @@
                 warn.textContent = "⚠ " + msg;
                 warn.style.display = "block";
                 clearTimeout(warn._t);
-                warn._t = setTimeout(() => { warn.style.display = "none"; }, 2500);
+                warn._t = setTimeout(() => { warn.style.display = "none"; }, 2800);
             }
 
-            function syncBehavior(extraCopyAttempt = false) {
+            function syncBehavior(extraCheat = false, cheatReason = "Unauthorized Copy/Paste Attempt") {
                 if (!attemptId || isSubmitting) return;
-                if (extraCopyAttempt) copyPasteAttempts++;
+                if (extraCheat) copyPasteAttempts++;
                 apiRequest("/student/attempts/" + attemptId + "/behavior", "POST", {
                     tab_switches: tabSwitches,
                     mouse_leaves: mouseLeaves,
-                    copy_paste_attempts: copyPasteAttempts
+                    copy_paste_attempts: copyPasteAttempts,
+                    cheat_reason: extraCheat ? cheatReason : null
                 }).catch(() => { });
             }
 
-            // تفعيل الحماية الشاملة ضد النسخ والقص واللصق وتحديد النص والزر الأيمن واحتسابها كمحاولة غش
+            function triggerScreenshotAlert(reason) {
+                document.body.style.filter = "blur(12px)";
+                setTimeout(() => { document.body.style.filter = "none"; }, 2000);
+                notifyWarning(reason);
+                syncBehavior(true, "Screenshot Attempt Detected");
+            }
+
             document.body.style.userSelect = "none";
             document.body.style.webkitUserSelect = "none";
 
@@ -196,7 +214,7 @@
                 document.addEventListener(evt, e => {
                     e.preventDefault();
                     notifyWarning("Copy/Paste is disabled and recorded as suspicious!");
-                    syncBehavior(true);
+                    syncBehavior(true, "Unauthorized Copy/Paste Attempt");
                 });
             });
 
@@ -205,15 +223,87 @@
                 notifyWarning("Right-Click is disabled during the exam!");
             });
 
-            document.addEventListener("keydown", e => {
-                const k = e.key.toLowerCase();
+            window.addEventListener("keyup", e => {
+                if (e.key === "PrintScreen" || e.code === "PrintScreen" || e.keyCode === 44) {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText("").catch(() => { });
+                    }
+                    triggerScreenshotAlert("Screenshot attempt is prohibited and recorded as suspicious!");
+                }
+            });
+
+            window.addEventListener("keydown", e => {
+                const k = (e.key || "").toLowerCase();
+                if (e.key === "PrintScreen" || e.code === "PrintScreen" || e.keyCode === 44) {
+                    e.preventDefault();
+                    triggerScreenshotAlert("Screenshot attempt is prohibited and recorded as suspicious!");
+                    return;
+                }
+                if ((e.metaKey && e.shiftKey && k === "s") || ((e.ctrlKey || e.metaKey) && k === "p")) {
+                    e.preventDefault();
+                    triggerScreenshotAlert("Screen capture / Print is disabled and recorded as suspicious!");
+                    return;
+                }
                 if ((e.ctrlKey || e.metaKey) && ["c", "v", "x", "a", "u", "s"].includes(k)) {
                     e.preventDefault();
                     const isCopyPaste = ["c", "v", "x"].includes(k);
                     notifyWarning(isCopyPaste ? "Copy/Paste shortcut recorded as suspicious!" : "Keyboard shortcut disabled!");
-                    if (isCopyPaste) syncBehavior(true);
+                    if (isCopyPaste) syncBehavior(true, "Unauthorized Copy/Paste Attempt");
                 }
             });
+
+            window.addEventListener("blur", () => {
+                if (!document.hidden && attemptId && !isSubmitting) {
+                    triggerScreenshotAlert("Screen capture tool / Window focus loss detected!");
+                }
+            });
+
+            function setNetworkPauseState(paused) {
+                isNetworkPaused = paused;
+                let banner = document.getElementById("netPauseBanner");
+                if (!banner) {
+                    banner = document.createElement("div");
+                    banner.id = "netPauseBanner";
+                    banner.style.cssText = "position:fixed;bottom:0;left:0;right:0;background:#d97706;color:#fff;text-align:center;padding:12px;font-weight:700;z-index:10000;box-shadow:0 -4px 12px rgba(0,0,0,0.15);";
+                    document.body.prepend(banner);
+                }
+                if (paused) {
+                    if (!disconnectedAt) {
+                        disconnectedAt = Date.now();
+                        hadSuspiciousActionBeforeDrop = (tabSwitches > 0 || copyPasteAttempts > 0);
+                    }
+                    banner.textContent = "⚠ Connection lost! Timer paused. Reconnecting...";
+                    banner.style.display = "block";
+                } else {
+                    banner.style.display = "none";
+                    if (disconnectedAt && attemptId && !isSubmitting) {
+                        const dropDurationSec = Math.round((Date.now() - disconnectedAt) / 1000);
+                        const isIntentional = hadSuspiciousActionBeforeDrop || (dropDurationSec >= 3 && dropDurationSec <= 45);
+                        apiRequest("/student/attempts/" + attemptId + "/heartbeat", "POST", {
+                            reconnected: true,
+                            is_intentional: isIntentional
+                        }).catch(() => { });
+                        disconnectedAt = null;
+                    }
+                    const isDeadlinePassed = quizData && quizData.available_until && Date.now() >= new Date(quizData.available_until.replace(" ", "T")).getTime();
+                    if ((pendingAutoSubmit || isDeadlinePassed) && !isSubmitting) {
+                        submitExam(true);
+                    }
+                }
+            }
+
+            window.addEventListener("offline", () => setNetworkPauseState(true));
+            window.addEventListener("online", () => setNetworkPauseState(false));
+
+            setInterval(async () => {
+                if (!attemptId || isSubmitting) return;
+                try {
+                    await apiRequest("/student/attempts/" + attemptId + "/heartbeat", "POST", { reconnected: false });
+                    if (isNetworkPaused) setNetworkPauseState(false);
+                } catch (e) {
+                    setNetworkPauseState(true);
+                }
+            }, 5000);
 
             async function initExam() {
                 try {
@@ -257,6 +347,7 @@
                     const val = answers[q.question_id];
                     const isAns = val !== undefined && val !== null && String(val).trim() !== "";
                     if (isAns) answeredCount++;
+
                     const pageOfQ = Math.floor(idx / perPage);
                     const btn = document.createElement("button");
                     btn.type = "button";
@@ -369,21 +460,33 @@
                 }
             }
             function startTimer(seconds) {
-                let rem = seconds;
+                let rem = Math.max(0, Math.floor(seconds));
                 const el = document.getElementById("timerDisplay");
+                function updateDisplay() {
+                    const m = Math.floor(rem / 60);
+                    const s = rem % 60;
+                    el.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+                }
+                updateDisplay();
                 const iv = setInterval(() => {
                     if (isSubmitting) {
                         clearInterval(iv);
                         return;
                     }
-                    const m = Math.floor(rem / 60);
-                    const s = rem % 60;
-                    el.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
-                    if (rem <= 0) {
-                        clearInterval(iv);
-                        submitExam(true);
-                    }
+                    if (isNetworkPaused) return;
                     rem--;
+                    if (rem <= 0) {
+                        rem = 0;
+                        updateDisplay();
+                        clearInterval(iv);
+                        if (!navigator.onLine) {
+                            pendingAutoSubmit = true;
+                        } else {
+                            submitExam(true);
+                        }
+                        return;
+                    }
+                    updateDisplay();
                 }, 1000);
             }
             document.addEventListener("visibilitychange", () => {
