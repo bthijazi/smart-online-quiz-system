@@ -20,11 +20,12 @@ An intelligent, bilingual (**English / Arabic RTL**) web-based examination and a
 * **Student Portal:**
   * View scheduled exams with a **live countdown timer** for upcoming assessments.
   * Single-attempt enforcement (`One Attempt Only`) and automatic submission upon duration expiry or exam deadline (`Available Until`).
-  * Anti-cheat protections during exams (disabled Copy/Cut/Paste, Right-Click, and keyboard shortcuts).
+  * **Network Resilience & Fair Timing:** Automatically pauses the exam timer during unexpected internet disconnections so students never lose exam time, and resumes/submits safely upon reconnection.
+  * **Anti-Cheat Protections:** Disables Copy/Cut/Paste, Right-Click, printing (`Ctrl+P`), and keyboard shortcuts, while blurring the screen and logging alerts on screenshot attempts (`PrintScreen` / Snipping Tool).
 
 ### 2. AI Proctoring & Behavioral Monitoring
-* Tracks real-time student behavior during exams: **Tab/Window Switches**, **Cursor Exit from Exam Area**, **Unauthorized Copy/Paste Attempts**, and **Completion Duration**.
-* Evaluates behavioral metrics via a **Python Decision Tree Classifier** (`app/ai/ai_service.py`) and flags suspicious attempts with detailed reasons in both Instructor and Admin dashboards.
+* Tracks real-time student behavior during exams: **Tab/Window Switches**, **Cursor Exit from Exam Area**, **Unauthorized Copy/Paste Attempts**, **Screenshot Attempts**, **Intentional Network Disconnections**, and **Completion Duration**.
+* Evaluates behavioral metrics via a **Python Decision Tree Classifier** (`app/ai/ai_service.py`) with a built-in Laravel rule-based fallback, flagging suspicious attempts with detailed reasons in both Instructor and Admin dashboards.
 
 ### 3. Bilingual & Responsive UI
 * Instant switching between **English (LTR)** and **Arabic (RTL)** with full layout mirroring and modern **Cairo** typography.
@@ -43,7 +44,7 @@ An intelligent, bilingual (**English / Arabic RTL**) web-based examination and a
 
 ### 1. Clone the Repository
 ```bash
-git clone -b "backend-ai" https://github.com/bthijazi/smart-online-quiz-system
+git clone https://github.com
 cd smart-online-quiz-system
 ```
 
