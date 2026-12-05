@@ -303,6 +303,7 @@
         }
         if (text.startsWith("⚠ Flagged")) {
             return text
+                .replace("Screenshot Attempt Detected", "محاولة التقاط لقطة شاشة")
                 .replace("Unauthorized Copy/Paste Attempt", "محاولة نسخ أو لصق غير مصرح بها")
                 .replace("⚠ Flagged", "⚠ سلوك مشبوه")
                 .replace("Excessive Tab/Focus Switching", "تبديل متكرر للتبويبات أو النوافذ")
