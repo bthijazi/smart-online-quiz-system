@@ -211,6 +211,7 @@ class ExamController extends Controller
         $tabs = (int) $request->input('tab_switches', 0);
         $mouse = (int) $request->input('mouse_leaves', 0);
         $copyAttempts = (int) $request->input('copy_paste_attempts', 0);
+        $cheatReason = $request->input('cheat_reason') ?: 'Unauthorized Copy/Paste Attempt';
 
         DB::table('behavior_logs')->updateOrInsert(
             ['attempt_id' => $attempt->attempt_id],
@@ -225,8 +226,8 @@ class ExamController extends Controller
         if ($copyAttempts >= 1) {
             $attempt->update(['is_flagged' => true]);
             DB::table('suspicious_alerts')->updateOrInsert(
-                ['attempt_id' => $attempt->attempt_id, 'alert_type' => 'Unauthorized Copy/Paste Attempt'],
-                ['confidence_score' => 0.95, 'created_at' => now()]
+                ['attempt_id' => $attempt->attempt_id, 'alert_type' => $cheatReason],
+                ['confidence_score' => 0.96, 'created_at' => now()]
             );
         } elseif ($tabs >= 2) {
             $attempt->update(['is_flagged' => true]);
