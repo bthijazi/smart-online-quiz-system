@@ -9,6 +9,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
+/**
+ * ============================================================================
+ * ملف: app/Http/Controllers/Api/AuthController.php
+ * الوظيفة: متحكم المصادقة وإدارة الجلسات عبر Laravel Sanctum (تسجيل الدخول،
+ *          إنشاء حساب، تحديث الملف الشخصي، وتسجيل الخروج).
+ * ============================================================================
+ */
 class AuthController extends Controller
 {
     // دالة التحقق من البريد الإلكتروني وكلمة المرور وإصدار رمز الدخول (Token)
@@ -27,6 +34,7 @@ class AuthController extends Controller
             return response()->json(['message' => 'Invalid email or password.'], 401);
         }
 
+        // توليد توكن مصادقة جديد للمستخدم وتسجيل عملية الدخول في السجل
         $token = $user->createToken('soqs-auth-token')->plainTextToken;
 
         DB::table('activity_logs')->insert([
