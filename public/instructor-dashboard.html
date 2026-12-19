@@ -224,8 +224,10 @@
                             <h2>Student Results</h2>
                             <p>Review recorded quiz attempts, grade essays, and inspect AI alerts.</p>
                         </div>
-                        <button type="button" id="exportInstructorResultsBtn" class="primary-button"
-                            style="background:#16a34a;">📥 Export Results (CSV)</button>
+                        <button type="button" class="button button-primary" id="exportInstructorResultsBtn">Export
+                            Reports
+                            (CSV)</button>
+
                     </div>
                     <div class="toolbar">
                         <input id="resultSearch" type="search" placeholder="Search by quiz or student...">
@@ -648,7 +650,7 @@
                     $("resultRows").appendChild(tr);
                 });
             }
-            
+
             document.getElementById("exportInstructorResultsBtn")?.addEventListener("click", () => {
                 const trs = Array.from(document.querySelectorAll("#resultRows tr"));
                 if (!trs.length || trs[0].cells.length < 5) {
