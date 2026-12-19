@@ -48,7 +48,17 @@ def determine_reason(tabs, mouse, gaze, duration):
         return "Unusually Fast Exam Completion"
     return "AI Decision Tree Behavioral Anomaly"
 
-
+# رابط فحص حالة النموذج ودقته
+@app.route('/health', methods=['GET'])
+def health():
+    return jsonify({
+        "status": "active",
+        "algorithm": "DecisionTreeClassifier (Entropy, max_depth=4)",
+        "training_samples": len(X_train),
+        "testing_samples": len(X_test),
+        "accuracy_percent": acc
+    })
+    
 # نقطة الاستقبال التي يتصل بها Laravel لتحليل محاولة الطالب
 @app.route('/predict', methods=['POST'])
 def predict():

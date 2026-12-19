@@ -63,7 +63,10 @@
                     const attempt = await apiRequest(endpoint);
                     document.getElementById("revQuizTitle").textContent = attempt.quiz?.title || "Exam Review";
                     document.getElementById("revStudentInfo").textContent = `Student: ${attempt.user?.username || user.name} · Completed: ${attempt.ended_at ? new Date(attempt.ended_at).toLocaleString('en-CA') : '—'}`;
-                    document.getElementById("revTotalScore").textContent = `Final Score: ${Math.round(attempt.score || 0)}%`;
+                    const earnedTotal = (attempt.answers || []).reduce((sum, a) => sum + Number(a.awarded_marks || 0), 0);
+                    const maxTotal = (attempt.questions || []).reduce((sum, q) => sum + Number(q.marks || 1), 0);
+
+                    document.getElementById("revTotalScore").textContent = `Final Score: ${earnedTotal} / ${maxTotal} (${attempt.score ?? 0}%)`;
 
                     const box = document.getElementById("reviewQuestionsBox");
                     box.replaceChildren();

@@ -224,6 +224,10 @@
                             <h2>Student Results</h2>
                             <p>Review recorded quiz attempts, grade essays, and inspect AI alerts.</p>
                         </div>
+                        <button type="button" class="button button-primary" id="exportInstructorResultsBtn">Export
+                            Reports
+                            (CSV)</button>
+
                     </div>
                     <div class="toolbar">
                         <input id="resultSearch" type="search" placeholder="Search by quiz or student...">
@@ -250,6 +254,8 @@
                         </div>
                     </div>
                 </section>
+
+
 
                 <!-- PROFILE -->
                 <section class="view" id="view-profile">
@@ -644,6 +650,24 @@
                     $("resultRows").appendChild(tr);
                 });
             }
+
+            document.getElementById("exportInstructorResultsBtn")?.addEventListener("click", () => {
+                const trs = Array.from(document.querySelectorAll("#resultRows tr"));
+                if (!trs.length || trs[0].cells.length < 5) {
+                    alert("No student results available to export.");
+                    return;
+                }
+                const headers = ["Quiz Title", "Student Name", "AI Proctoring Status", "Score", "Completed At"];
+                const rows = trs.map(tr => [
+                    tr.cells[0]?.textContent.trim() || "",
+                    tr.cells[1]?.textContent.trim() || "",
+                    tr.cells[2]?.textContent.trim() || "",
+                    tr.cells[3]?.textContent.trim() || "",
+                    tr.cells[4]?.textContent.trim() || ""
+                ]);
+                exportRowsToCSV("instructor_student_results.csv", headers, rows);
+            });
+
             async function loadAllData() {
                 try {
                     const [c, qz, qs, res] = await Promise.all([apiRequest("/courses"), apiRequest("/instructor/quizzes"), apiRequest("/instructor/questions"), apiRequest("/instructor/results")]);
@@ -896,11 +920,7 @@
                     notify(res.message);
                     loadAllData();
                 }
-                if (e.target.dataset.release && confirm("Change result visibility for students?")) {
-                    const res = await apiRequest("/instructor/quizzes/" + e.target.dataset.release + "/release-results", "POST");
-                    notify(res.message);
-                    loadAllData();
-                }
+
                 if (e.target.dataset.toggleAns) {
                     const res = await apiRequest("/instructor/quizzes/" + e.target.dataset.toggleAns + "/toggle-answers", "POST");
                     notify(res.message);

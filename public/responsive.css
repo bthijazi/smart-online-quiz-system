@@ -21,196 +21,9 @@ label {
     font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif !important;
 }
 
-
 /* ==========================================================================
-   1. الحفاظ على التخطيط الجانبي والبطاقات الأربعة بحجم مصغر عند تصغير الشاشة
+   1. التنسيق العام لعناصر السايدبار وزر الترجمة وتسجيل الخروج
    ========================================================================== */
-@media (max-width: 1100px) {
-
-    .sidebar,
-    .admin-sidebar {
-        width: 195px !important;
-        padding: 20px 10px !important;
-    }
-
-    .main,
-    .main-content {
-        margin-left: 195px !important;
-    }
-
-    .stats-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        gap: 12px !important;
-    }
-
-    .stat-card {
-        padding: 14px !important;
-    }
-
-    .stat-card strong,
-    .stat-card h2 {
-        font-size: 22px !important;
-    }
-}
-
-@media (max-width: 750px) {
-    .admin-app {
-        flex-direction: row !important;
-    }
-
-    .sidebar,
-    .admin-sidebar {
-        position: fixed !important;
-        top: 0 !important;
-        bottom: 0 !important;
-        width: 165px !important;
-        height: 100vh !important;
-        padding: 16px 8px !important;
-        display: flex !important;
-        flex-direction: column !important;
-    }
-
-    .brand,
-    .admin-brand {
-        font-size: 17px !important;
-        padding: 0 6px 18px !important;
-        margin-bottom: 14px !important;
-    }
-
-    .brand .project-logo,
-    .admin-brand .project-logo {
-        width: 34px !important;
-        height: 34px !important;
-    }
-
-    .navigation,
-    .admin-nav,
-    .sidebar nav {
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 6px !important;
-    }
-
-    .nav-link {
-        width: 100% !important;
-        padding: 10px 8px !important;
-        font-size: 12px !important;
-    }
-
-    .sidebar-bottom {
-        display: block !important;
-        margin-top: auto !important;
-    }
-
-    .main,
-    .main-content {
-        margin-left: 165px !important;
-        padding: 16px !important;
-    }
-
-    .admin-main {
-        margin-left: 165px !important;
-    }
-
-    .topbar,
-    .admin-topbar {
-        padding: 14px 16px !important;
-    }
-
-    .topbar h1,
-    .topbar h2,
-    .admin-topbar h1 {
-        font-size: 19px !important;
-    }
-
-    .stats-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        gap: 8px !important;
-    }
-
-    .stat-card {
-        padding: 10px !important;
-    }
-
-    .stat-card strong,
-    .stat-card h2 {
-        font-size: 18px !important;
-    }
-
-    .stat-card span,
-    .stat-card p {
-        font-size: 11px !important;
-    }
-
-    .modal,
-    .modal-card {
-        width: 94% !important;
-        max-width: 94% !important;
-        padding: 16px !important;
-    }
-}
-
-/* ==========================================================================
-   2. تنسيق اللغة العربية (RTL) لجميع الصفحات بدون فراغات جانبية
-   ========================================================================== */
-html[dir="rtl"] body {
-    direction: rtl;
-    text-align: right;
-}
-
-html[dir="rtl"] .sidebar {
-    left: auto !important;
-    right: 0 !important;
-}
-
-html[dir="rtl"] .main,
-html[dir="rtl"] .main-content {
-    margin-left: 0 !important;
-    margin-right: 250px !important;
-}
-
-/* لوحة الأدمن تستخدم Flexbox فلا تحتاج margin-right على الشاشات الكبيرة */
-html[dir="rtl"] .admin-main {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-}
-
-html[dir="rtl"] .nav-link,
-html[dir="rtl"] table,
-html[dir="rtl"] th,
-html[dir="rtl"] td {
-    text-align: right !important;
-}
-
-@media (max-width: 1100px) {
-
-    html[dir="rtl"] .main,
-    html[dir="rtl"] .main-content {
-        margin-right: 195px !important;
-    }
-}
-
-@media (max-width: 750px) {
-
-    html[dir="rtl"] .main,
-    html[dir="rtl"] .main-content,
-    html[dir="rtl"] .admin-main {
-        margin-right: 165px !important;
-    }
-}
-
-/* إظهار زر تسجيل الخروج دائماً في لوحة المحاضر وجميع اللوحات */
-.sidebar,
-.admin-sidebar {
-    overflow-y: auto !important;
-}
-
-.sidebar-bottom {
-    display: block !important;
-    margin-top: auto !important;
-    padding-top: 14px !important;
-}
-
 .logout-button {
     display: block !important;
     width: 100% !important;
@@ -229,12 +42,6 @@ html[dir="rtl"] td {
     color: #ffffff !important;
 }
 
-.sidebar .help-card {
-    padding: 10px !important;
-    margin-bottom: 8px !important;
-}
-
-/* تنسيق زر الترجمة وتأثير تمرير المؤشر المتناسق مع جميع اللوحات */
 #soqsLangToggle {
     background: #2563eb !important;
     color: #ffffff !important;
@@ -250,38 +57,405 @@ html[dir="rtl"] td {
     box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35) !important;
 }
 
-/* تثبيت السايد بار بارتفاع الشاشة وتقريب زر الترجمة وعن النظام وتسجيل الخروج */
-.admin-sidebar,
-.sidebar {
-    position: sticky !important;
-    top: 0 !important;
-    height: 100vh !important;
-    max-height: 100vh !important;
-    display: flex !important;
-    flex-direction: column !important;
-    overflow-y: auto !important;
+/* ==========================================================================
+   2. دعم اللغة العربية (RTL)
+   ========================================================================== */
+html[dir="rtl"] body {
+    direction: rtl;
+    text-align: right;
 }
 
-/* للسايد بار الثابت (fixed) في لوحة المحاضر والطالب */
-.sidebar {
-    position: fixed !important;
+html[dir="rtl"] .nav-link,
+html[dir="rtl"] table,
+html[dir="rtl"] th,
+html[dir="rtl"] td {
+    text-align: right !important;
 }
 
-.sidebar-bottom {
-    margin-top: 18px !important;
-    padding-top: 12px !important;
-    border-top: 1px solid rgba(148, 163, 184, 0.2) !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
+/* ==========================================================================
+   3. شاشات الكمبيوتر والأجهزة اللوحية الكبيرة (أكبر من 768px)
+      - سكرول مستقل للسايدبار مع ظهور زر Log Out كاملاً
+      - بقاء المحتوى الرئيسي بكامل عرضه وتنسيقه الأصلي
+   ========================================================================== */
+@media (min-width: 769px) {
+
+    .sidebar,
+    .admin-sidebar {
+        height: 100vh !important;
+        max-height: 100vh !important;
+        padding: 16px 14px 40px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        overflow-y: auto !important;
+        box-sizing: border-box !important;
+    }
+
+    .sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        bottom: 0 !important;
+    }
+
+    .admin-sidebar {
+        position: sticky !important;
+        top: 0 !important;
+        flex-shrink: 0 !important;
+    }
+
+    .sidebar .nav-link,
+    .admin-sidebar .nav-link {
+        padding: 9px 12px !important;
+        margin-bottom: 2px !important;
+    }
+
+    .sidebar-bottom {
+        margin-top: 12px !important;
+        padding-top: 10px !important;
+        padding-bottom: 30px !important;
+        border-top: 1px solid rgba(148, 163, 184, 0.2) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+        flex-shrink: 0 !important;
+    }
+
+    .sidebar-bottom .help-card {
+        margin: 0 !important;
+        padding: 10px 12px !important;
+    }
+
+    #soqsLangToggle {
+        margin: 0 !important;
+        width: 100% !important;
+    }
 }
 
-.sidebar-bottom .help-card {
-    margin: 0 !important;
-    padding: 10px 12px !important;
+
+@media (min-width: 769px) and (max-width: 1100px) {
+
+    .sidebar,
+    .admin-sidebar {
+        width: 205px !important;
+        padding: 16px 10px 40px !important;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px !important;
+    }
 }
 
-#soqsLangToggle {
-    margin: 0 !important;
-    width: 100% !important;
+/* ==========================================================================
+   4. شاشات الجوال (768px فأقل)
+      - شريط تنقل سفلي ثابت بالأيقونات قابل للتمرير الأفقي
+      - توسيط صفحة تسجيل الدخول
+   ========================================================================== */
+@media (max-width: 768px) {
+
+    body,
+    .admin-app,
+    .dashboard-container,
+    .layout,
+    .app-shell {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+        padding-bottom: 76px !important;
+    }
+
+    /* توسيط بطاقة تسجيل الدخول في منتصف الشاشة */
+    body:has(.login-card),
+    body:has(.login-container),
+    body:has(#loginForm) {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: center !important;
+        min-height: 100vh !important;
+        padding: 16px !important;
+    }
+
+    .login-card,
+    .login-container {
+        margin: auto !important;
+        width: 100% !important;
+        max-width: 400px !important;
+    }
+
+    /* الشريط السفلي الثابت */
+    .sidebar,
+    .admin-sidebar {
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        height: 66px !important;
+        min-height: 66px !important;
+        max-height: 66px !important;
+        padding: 4px 12px !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 6px !important;
+        background: #ffffff !important;
+        border-top: 1px solid #e2e8f0 !important;
+        border-right: none !important;
+        border-left: none !important;
+        box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08) !important;
+        z-index: 9999 !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+
+    /* إخفاء الشعار والنصوص الوصفية وبطاقات الحساب والمساعدة */
+    .sidebar .project-brand,
+    .sidebar .brand,
+    .admin-sidebar .admin-brand,
+    .sidebar .nav-section-title,
+    .sidebar .help-card,
+    .admin-sidebar .help-card,
+    .sidebar .about-box,
+    .admin-sidebar .about-box,
+    .sidebar .sidebar-about,
+    .admin-sidebar .sidebar-about,
+    .admin-sidebar .admin-desc,
+    .sidebar .user-card,
+    .sidebar .user-profile,
+    .sidebar .account-info,
+    .sidebar .sidebar-user,
+    .sidebar div:has(> .avatar),
+    .sidebar div:has(> [class*="avatar"]),
+    .sidebar strong,
+    .admin-sidebar strong,
+    .sidebar p,
+    .admin-sidebar p,
+    .sidebar small,
+    .admin-sidebar small,
+    .sidebar h2,
+    .admin-sidebar h2,
+    .sidebar h3,
+    .admin-sidebar h3 {
+        display: none !important;
+    }
+
+    /* حاويات القوائم الأفقية */
+    .sidebar>div:not(.project-brand):not(.brand):not(.help-card):not(.about-box):not(.user-card):not(.user-profile),
+    .admin-sidebar>div:not(.admin-brand):not(.help-card):not(.about-box),
+    .sidebar nav,
+    .admin-sidebar nav,
+    .sidebar ul,
+    .navigation,
+    .admin-nav,
+    .sidebar-bottom {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 6px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: auto !important;
+        flex: 0 0 auto !important;
+        border: none !important;
+        background: transparent !important;
+    }
+
+    .sidebar li,
+    .admin-sidebar li {
+        list-style: none !important;
+        display: flex !important;
+        flex: 0 0 auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    /* أزرار وروابط الشريط السفلي */
+    .sidebar a,
+    .sidebar button,
+    .admin-sidebar a,
+    .admin-sidebar button {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        min-width: 72px !important;
+        max-width: 115px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 3px !important;
+        padding: 6px 8px !important;
+        margin: 0 !important;
+        font-size: 10.5px !important;
+        font-weight: 600 !important;
+        line-height: 1.15 !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        border-radius: 10px !important;
+        border: none !important;
+        background: transparent !important;
+        color: #475569 !important;
+        box-shadow: none !important;
+    }
+
+    .sidebar a.active,
+    .sidebar button.active,
+    .admin-sidebar a.active,
+    .admin-sidebar button.active {
+        background: #eff6ff !important;
+        color: #2563eb !important;
+        font-weight: 700 !important;
+    }
+
+    /* زر اللغة في الشريط السفلي */
+    .sidebar #soqsLangToggle,
+    .admin-sidebar #soqsLangToggle {
+        background: #2563eb !important;
+        color: #ffffff !important;
+        border: 1px solid #3b82f6 !important;
+    }
+
+    /* زر تسجيل الخروج في الشريط السفلي بدون قصّ */
+    .sidebar .logout-button,
+    .admin-sidebar .logout-button,
+    .sidebar-bottom a:last-child,
+    .sidebar-bottom button:last-child,
+    .sidebar>a:last-of-type,
+    .sidebar a[href*="index.html"],
+    .sidebar button[onclick*="logout"],
+    .sidebar #logoutBtn {
+        min-width: max-content !important;
+        max-width: none !important;
+        padding: 6px 14px !important;
+        margin-inline-end: 16px !important;
+        background: #fef2f2 !important;
+        color: #dc2626 !important;
+        border: 1px solid #fecaca !important;
+    }
+
+    /* أيقونات الشريط السفلي */
+    .sidebar svg,
+    .sidebar i,
+    .admin-sidebar svg,
+    .admin-sidebar i,
+    .sidebar button span:first-child,
+    .sidebar a span:first-child {
+        width: 18px !important;
+        height: 18px !important;
+        font-size: 16px !important;
+        margin: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    /* المحتوى الرئيسي والبطاقات على الجوال */
+    .main,
+    .main-content,
+    .admin-main,
+    html[dir="rtl"] .main,
+    html[dir="rtl"] .main-content,
+    html[dir="rtl"] .admin-main {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow-y: visible !important;
+        padding: 14px !important;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+    }
+
+    .modal,
+    .modal-card {
+        width: 94% !important;
+        max-width: 94% !important;
+        padding: 16px !important;
+    }
+
+    /* 1. إخفاء مربع About System الفارغ بجانب زر اللغة في الشريط السفلي */
+    .sidebar .sidebar-info,
+    .sidebar .info-card,
+    .sidebar .system-info,
+    .sidebar .about-card,
+    .sidebar>div:empty,
+    .sidebar-bottom>div:not(:has(button)):not(:has(a)) {
+        display: none !important;
+    }
+
+    /* 2. ضبط رأس قسم النتائج والجدول ليتجاوب بسلاسة على الجوال */
+    #resultsView .panel-heading {
+        text-align: start !important;
+        justify-content: space-between !important;
+    }
+
+    #resultsView .panel-heading h2,
+    #resultsView .panel-heading p {
+        text-align: start !important;
+    }
+
+    .table-wrap {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        display: block !important;
+    }
+
+    .table-wrap table {
+        min-width: 680px !important;
+    }
+
+    /* إصلاح محاذاة رأس النتائج والتمرير الأفقي للجدول على الجوال */
+    .admin-panel {
+        padding: 14px !important;
+        overflow: visible !important;
+    }
+
+    #resultsView .panel-heading,
+    .panel-heading {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        text-align: start !important;
+        gap: 10px !important;
+    }
+
+    #resultsView .panel-heading>div,
+    #resultsView .panel-heading h2,
+    #resultsView .panel-heading p {
+        text-align: start !important;
+        width: 100% !important;
+    }
+
+    #resultsView .primary-btn,
+    #exportAdminResultsBtn {
+        width: auto !important;
+        justify-content: center !important;
+    }
+
+    .table-wrap {
+        display: block !important;
+        width: 100% !important;
+        max-width: calc(100vw - 56px) !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 10px !important;
+    }
+
+    .table-wrap table {
+        width: 720px !important;
+        min-width: 720px !important;
+        border-collapse: collapse !important;
+    }
+
 }

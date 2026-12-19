@@ -3,20 +3,34 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    // هذه الدالة تقوم بإدخال البيانات الأساسية للمشروع عند تشغيل db:seed
+    // هذه الدالة تقوم باستيراد قاعدة البيانات الكاملة (soqs_proj_db.sql) أو إدخال البيانات الأساسية
     public function run(): void
     {
-        // 1. إدخال الأدوار الأساسية
+        $sqlPath = database_path('soqs_proj_db.sql');
+
+        // استيراد النسخة الكاملة (الاختبارات، الأسئلة، والنتائج) إذا كانت القاعدة خالية من الاختبارات
+        if (DB::table('quizzes')->count() === 0 && file_exists($sqlPath)) {
+            Artisan::call('db:wipe', ['--force' => true]);
+            DB::unprepared(file_get_contents($sqlPath));
+
+            return;
+        }
+
+        // خطة احتياطية: إدخال البيانات الأساسية فقط إذا لم يتوفر ملف SQL
+        if (DB::table('roles')->count() > 0) {
+            return;
+        }
+
         $adminRoleId = DB::table('roles')->insertGetId(['role_name' => 'admin']);
         $instRoleId = DB::table('roles')->insertGetId(['role_name' => 'instructor']);
         $studRoleId = DB::table('roles')->insertGetId(['role_name' => 'student']);
 
-        // 2. إنشاء حساب الأدمن والمحاضر والطالب
         DB::table('users')->insert([
             'role_id' => $adminRoleId,
             'username' => 'Administrator',
@@ -38,7 +52,6 @@ class DatabaseSeeder extends Seeder
             'password_hash' => Hash::make('Student123'),
         ]);
 
-        // 3. إدخال المساقات الدراسية الأربعة
         $courses = [
             'Introduction to Programming',
             'Database Management Systems',

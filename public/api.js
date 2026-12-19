@@ -42,3 +42,20 @@ function logoutUser() {
         window.location.replace("index.html");
     });
 }
+
+// تصدير أي مصفوفة بيانات إلى ملف CSV يفتح في Excel مع دعم اللغة العربية
+function exportRowsToCSV(filename, headers, rows) {
+    const escapeCell = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const csvLines = [
+        headers.map(escapeCell).join(","),
+        ...rows.map(row => row.map(escapeCell).join(","))
+    ];
+    // إضافة \uFEFF (UTF-8 BOM) لضمان ظهور الحروف العربية بشكل سليم في Excel
+    const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+}
