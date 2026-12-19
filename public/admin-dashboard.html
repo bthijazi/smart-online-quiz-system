@@ -170,39 +170,42 @@
                         <div class="stat-card"><span>Average Score</span><strong id="resultsAverage">—</strong></div>
                         <div class="stat-card"><span>Unique Students</span><strong id="resultsStudents">0</strong></div>
                     </div>
-                    <div class="admin-panel" style="margin-top:20px">
-                        <div class="panel-heading">
-                            <div
-                                style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-                                <div>
-                                    <h2>Student Results</h2>
-                                    <p>All recorded attempts and AI proctoring alerts</p>
-                                </div>
-                                <button type="button" id="exportAdminResultsBtn" class="primary-button"
-                                    style="background:#16a34a;">📥 Export Reports (CSV)</button>
-                            </div>
 
-                            <input id="resultSearch" type="search" placeholder="Search student, email or quiz"
-                                style="width:100%;max-width:360px;padding:11px;border:1px solid #d1d5db;border-radius:8px;margin-bottom:18px">
-                            <div class="table-wrap">
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>Quiz</th>
-                                            <th>Student</th>
-                                            <th>Email</th>
-                                            <th>Proctoring Status</th>
-                                            <th>Percentage</th>
-                                            <th>Completed</th>
-                                            <th>Answers</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="adminResultRows"></tbody>
-                                </table>
+                    <div class="admin-panel" style="margin-top:20px">
+                        <div class="panel-heading"
+                            style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px;">
+                            <div>
+                                <h2 style="margin:0 0 4px 0;">Student Results</h2>
+                                <p style="margin:0;color:#64748b;">All recorded attempts and AI proctoring alerts</p>
                             </div>
-                            <p id="resultCount" style="margin-top:12px;color:#64748b"></p>
+                            <button type="button" class="primary-btn" id="exportAdminResultsBtn">Export Reports
+                                (CSV)</button>
+
                         </div>
+
+                        <input id="resultSearch" type="search" placeholder="Search student, email or quiz"
+                            style="width:100%;max-width:360px;padding:11px;border:1px solid #d1d5db;border-radius:8px;margin-bottom:18px">
+
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Quiz</th>
+                                        <th>Student</th>
+                                        <th>Email</th>
+                                        <th>Proctoring Status</th>
+                                        <th>Percentage</th>
+                                        <th>Completed</th>
+                                        <th>Answers</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminResultRows"></tbody>
+                            </table>
+                        </div>
+                        <p id="resultCount" style="margin-top:12px;color:#64748b"></p>
+                    </div>
                 </section>
+
 
                 <section id="settingsView" class="admin-view hidden">
                     <div class="admin-panel settings-panel">
