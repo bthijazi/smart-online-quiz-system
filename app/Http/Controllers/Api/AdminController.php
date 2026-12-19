@@ -11,6 +11,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
+/**
+ * ============================================================================
+ * ملف: app/Http/Controllers/Api/AdminController.php
+ * الوظيفة: متحكم مدير النظام (Admin)؛ يدير الإحصائيات العامة، حسابات المستخدمين،
+ *          الاختبارات، تقارير الغش والنتائج، وإنشاء النسخ الاحتياطية لقاعدة البيانات.
+ * ============================================================================
+ */
 class AdminController extends Controller
 {
     // دالة تحسب الإحصائيات العامة للنظام في لوحة الأدمن
@@ -96,7 +103,7 @@ class AdminController extends Controller
         return response()->json(['message' => 'User updated successfully']);
     }
 
-    // دالة حذف مستخدم مع جميع سجلاته المرتبطة
+    // دالة حذف مستخدم مع جميع سجلاته المرتبطة (مع حماية حساب الأدمن الحالي)
     public function deleteUser(Request $request, $userId)
     {
         if ((int) $request->user()->user_id === (int) $userId) {
@@ -151,8 +158,7 @@ class AdminController extends Controller
         return response()->json($attempts);
     }
 
-    // دالة تسجيل نسخة احتياطية لقاعدة البيانات في السجلات
-       // دالة إنشاء نسخة احتياطية حقيقية لقاعدة البيانات وتسجيلها في السجلات
+    // دالة إنشاء نسخة احتياطية حقيقية لقاعدة البيانات (.sql) وتسجيلها في السجلات
     public function createBackup(Request $request)
     {
         $dir = storage_path('app/backups');
@@ -163,7 +169,7 @@ class AdminController extends Controller
         $backupName = 'soqs_proj_backup_'.date('Y_m_d_His').'.sql';
         $fullPath = $dir.DIRECTORY_SEPARATOR.$backupName;
 
-        // توليد محتوى SQL للجداول الأساسية
+        // توليد أوامر INSERT INTO لجميع الجداول الأساسية في النظام
         $tables = ['roles', 'users', 'courses', 'quizzes', 'questions', 'question_options', 'quiz_questions', 'quiz_attempts', 'student_answers'];
         $sqlDump = "-- Smart Online Quiz System Backup\n-- Date: ".now()."\n\n";
 
