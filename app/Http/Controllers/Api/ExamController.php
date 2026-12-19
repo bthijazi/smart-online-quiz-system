@@ -12,6 +12,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
+/**
+ * ============================================================================
+ * ملف: app/Http/Controllers/Api/ExamController.php
+ * الوظيفة: متحكم الاختبارات للطالب؛ يدير عرض الاختبارات المتاحة، بدء الجلسة،
+ *          توليد الأسئلة وترتيبها، تتبع السلوك ونبضات الاتصال، التصحيح التلقائي،
+ *          والاتصال بخدمة الذكاء الاصطناعي (Python Decision Tree).
+ * ============================================================================
+ */
 class ExamController extends Controller
 {
     // دالة مساعدة تتحقق هل يحق للطالب رؤية درجته وإجاباته الآن أم لا
@@ -47,6 +55,7 @@ class ExamController extends Controller
             $qCount = $pivot->count();
             $tMarks = $pivot->sum('marks');
 
+            // حساب عدد الأسئلة ومجموع الدرجات في حال كان الاختبار مقسماً أو عشوائياً
             if ($quiz->exam_mode === 'sectioned' && $quiz->section_rules) {
                 $rawRules = json_decode($quiz->section_rules, true) ?: [];
                 $rules = $rawRules['sections'] ?? $rawRules;
@@ -66,6 +75,7 @@ class ExamController extends Controller
             $from = $quiz->available_from ? Carbon::parse($quiz->available_from) : null;
             $until = $quiz->available_until ? Carbon::parse($quiz->available_until) : null;
 
+            // تحديد حالة الاختبار بالنسبة للطالب (مكتمل، قادم، منتهي، أو متاح)
             if (in_array($quiz->quiz_id, $completedQuizIds)) {
                 $quiz->availability_status = 'completed';
                 $quiz->starts_in_seconds = 0;
@@ -95,6 +105,7 @@ class ExamController extends Controller
             return response()->json(['message' => 'This quiz is not published yet.'], 403);
         }
 
+        // منع الطالب من دخول الاختبار أكثر من مرة
         $alreadySubmitted = QuizAttempt::where('user_id', $request->user()->user_id)
             ->where('quiz_id', $quiz->quiz_id)
             ->whereNotNull('ended_at')
@@ -114,6 +125,7 @@ class ExamController extends Controller
 
         $questions = collect();
 
+        // توليد الأسئلة بناءً على نمط الاختبار (مقسم بالمحاضرات، سحب عشوائي، أو ثابت)
         if ($quiz->exam_mode === 'sectioned' && $quiz->section_rules) {
             $rawSections = json_decode($quiz->section_rules, true) ?: [];
             $sections = $rawSections['sections'] ?? $rawSections;
@@ -182,6 +194,7 @@ class ExamController extends Controller
         $quiz->setRelation('questions', $questions);
         $quiz->total_marks = $questions->sum('marks');
 
+        // إنشاء سجل محاولة جديدة وسجل مراقبة السلوك في قاعدة البيانات
         $attempt = QuizAttempt::create([
             'user_id' => $request->user()->user_id,
             'quiz_id' => $quiz->quiz_id,
@@ -203,7 +216,7 @@ class ExamController extends Controller
         ]);
     }
 
-    // دالة تسجيل مؤشرات سلوك الطالب أثناء الامتحان
+    // دالة تسجيل مؤشرات سلوك الطالب أثناء الامتحان وإطلاق تنبيهات الاشتباه
     public function logBehavior(Request $request, $attemptId)
     {
         $attempt = QuizAttempt::findOrFail($attemptId);
@@ -212,7 +225,6 @@ class ExamController extends Controller
         $mouse = (int) $request->input('mouse_leaves', 0);
         $copyAttempts = (int) $request->input('copy_paste_attempts', 0);
         $cheatReason = $request->input('cheat_reason') ?: 'Unauthorized Copy/Paste Attempt';
-
         DB::table('behavior_logs')->updateOrInsert(
             ['attempt_id' => $attempt->attempt_id],
             [
@@ -222,7 +234,6 @@ class ExamController extends Controller
                 'recorded_at' => now(),
             ]
         );
-
         if ($copyAttempts >= 1) {
             $attempt->update(['is_flagged' => true]);
             DB::table('suspicious_alerts')->updateOrInsert(
@@ -246,176 +257,161 @@ class ExamController extends Controller
         return response()->json(['status' => 'logged']);
     }
 
-    // دالة نبض الاتصال لكشف انقطاع الإنترنت المتعمد
-    public function heartbeat(Request $request, $attemptId)
-    {
-        $attempt = QuizAttempt::findOrFail($attemptId);
-
-        if ($request->boolean('reconnected') && $request->boolean('is_intentional')) {
-            $attempt->update(['is_flagged' => true]);
-            DB::table('suspicious_alerts')->insert([
-                'attempt_id' => $attempt->attempt_id,
-                'alert_type' => 'Intentional Network Disconnect',
-                'confidence_score' => 0.92,
-                'created_at' => now(),
-            ]);
-        }
-
-        return response()->json(['status' => 'alive']);
-    }
-
-    // دالة تسليم الاختبار وتصحيح الإجابات واستدعاء نموذج الذكاء الاصطناعي
-    public function submitExam(Request $request, $attemptId)
-    {
-        $attempt = QuizAttempt::with('quiz')->findOrFail($attemptId);
-        $answersPayload = $request->input('answers', []);
-        $marksMap = $request->input('question_marks', []);
-
-        $questionIds = array_map('intval', array_keys($marksMap));
-        if (empty($questionIds)) {
-            $questionIds = DB::table('quiz_questions')->where('quiz_id', $attempt->quiz_id)->pluck('question_id')->toArray();
-        }
-
-        $questions = Question::whereIn('question_id', $questionIds)->with('options')->get();
-
-        $totalPossibleMarks = 0;
-        $earnedMarks = 0;
-        $correctQuestionsCount = 0;
-
-        foreach ($questions as $question) {
-            $qMarks = (float) ($marksMap[$question->question_id] ?? $question->marks ?? 1);
-            $totalPossibleMarks += $qMarks;
-            $studentVal = $answersPayload[$question->question_id] ?? null;
-
-            if ($question->question_type === 'essay') {
-                $textAns = is_string($studentVal) ? trim($studentVal) : '';
-                StudentAnswer::create([
-                    'attempt_id' => $attempt->attempt_id,
-                    'question_id' => $question->question_id,
-                    'selected_option_id' => null,
-                    'essay_answer' => $textAns !== '' ? $textAns : null,
-                    'is_correct' => false,
-                    'awarded_marks' => 0,
-                ]);
-            } else {
-                $selectedOptionId = is_numeric($studentVal) ? (int) $studentVal : null;
-                $correctOption = $question->options->firstWhere('is_correct', true);
-                $isCorrect = $selectedOptionId && $correctOption && ($correctOption->option_id === $selectedOptionId);
-
-                if ($isCorrect) {
-                    $earnedMarks += $qMarks;
-                    $correctQuestionsCount++;
-                }
-
-                StudentAnswer::create([
-                    'attempt_id' => $attempt->attempt_id,
-                    'question_id' => $question->question_id,
-                    'selected_option_id' => $selectedOptionId,
-                    'essay_answer' => null,
-                    'is_correct' => $isCorrect,
-                    'awarded_marks' => $isCorrect ? $qMarks : 0,
-                ]);
-            }
-        }
-
-        $scorePercentage = $totalPossibleMarks > 0 ? round(($earnedMarks / $totalPossibleMarks) * 100, 2) : 0;
-        $durationSeconds = max(1, now()->diffInSeconds($attempt->started_at));
-        $metric = DB::table('behavior_logs')->where('attempt_id', $attempt->attempt_id)->first();
-        $aiResult = $this->runAiDecisionTree($metric, $durationSeconds);
-        $isFlagged = $attempt->is_flagged || ($aiResult['is_cheating'] ?? false);
-
-        $attempt->update([
-            'ended_at' => now(),
-            'score' => $scorePercentage,
-            'is_flagged' => $isFlagged,
-        ]);
-
-        if ($aiResult['is_cheating'] ?? false) {
-            DB::table('suspicious_alerts')->insert([
-                'attempt_id' => $attempt->attempt_id,
-                'alert_type' => $aiResult['reason'] ?? 'AI Decision Tree Anomaly',
-                'confidence_score' => $aiResult['confidence'] ?? 0.85,
-                'created_at' => now(),
-            ]);
-        }
-
-        $visible = $this->isResultVisible($attempt->quiz);
-
-        return response()->json([
+// دالة نبض الاتصال لكشف انقطاع الإنترنت المتعمد عند عودة الاتصال
+public function heartbeat(Request $request, $attemptId)
+{
+    $attempt = QuizAttempt::findOrFail($attemptId);
+    if ($request->boolean('reconnected') && $request->boolean('is_intentional')) {
+        $attempt->update(['is_flagged' => true]);
+        DB::table('suspicious_alerts')->insert([
             'attempt_id' => $attempt->attempt_id,
-            'quizTitle' => $attempt->quiz->title,
-            'resultVisible' => $visible,
-            'answersVisible' => $visible && (bool) ($attempt->quiz->show_answers ?? true),
-            'releaseMode' => $attempt->quiz->result_release_mode,
-            'totalQuestions' => $questions->count(),
-            'correctAnswers' => $correctQuestionsCount,
-            'earnedMarks' => $visible ? $earnedMarks : null,
-            'totalMarks' => $totalPossibleMarks,
-            'percentage' => $visible ? $scorePercentage : null,
-            'isFlagged' => $isFlagged,
+            'alert_type' => 'Intentional Network Disconnect',
+            'confidence_score' => 0.92,
+            'created_at' => now(),
         ]);
     }
 
-    // دالة الاتصال بخدمة بايثون (Decision Tree) لتحليل سلوك الطالب
-    private function runAiDecisionTree($metric, $durationSeconds)
-    {
-        try {
-            $response = Http::timeout(3)->post('http://127.0.0', [
-                'tab_switches' => $metric->tab_switches ?? 0,
-                'mouse_leaves' => $metric->mouse_leaves ?? 0,
-                'gaze_deviations' => $metric->gaze_deviation_count ?? 0,
-                'duration_seconds' => $durationSeconds,
-            ]);
+    return response()->json(['status' => 'alive']);
+}
 
-            if ($response->successful()) {
-                return $response->json();
+// دالة تسليم الاختبار وتصحيح الإجابات واستدعاء نموذج الذكاء الاصطناعي
+public function submitExam(Request $request, $attemptId)
+{
+    $attempt = QuizAttempt::with('quiz')->findOrFail($attemptId);
+    $answersPayload = $request->input('answers', []);
+    $marksMap = $request->input('question_marks', []);
+    $questionIds = array_map('intval', array_keys($marksMap));
+    if (empty($questionIds)) {
+        $questionIds = DB::table('quiz_questions')->where('quiz_id', $attempt->quiz_id)->pluck('question_id')->toArray();
+    }
+    $questions = Question::whereIn('question_id', $questionIds)->with('options')->get();
+    $totalPossibleMarks = 0;
+    $earnedMarks = 0;
+    $correctQuestionsCount = 0;
+    foreach ($questions as $question) {
+        $qMarks = (float) ($marksMap[$question->question_id] ?? $question->marks ?? 1);
+        $totalPossibleMarks += $qMarks;
+        $studentVal = $answersPayload[$question->question_id] ?? null;
+        if ($question->question_type === 'essay') {
+            // حفظ الإجابة المقالية بانتظار تصحيح المحاضر اليدوي
+            $textAns = is_string($studentVal) ? trim($studentVal) : '';
+            StudentAnswer::create([
+                'attempt_id' => $attempt->attempt_id,
+                'question_id' => $question->question_id,
+                'selected_option_id' => null,
+                'essay_answer' => $textAns !== '' ? $textAns : null,
+                'is_correct' => false,
+                'awarded_marks' => 0,
+            ]);
+        } else {
+            // التصحيح التلقائي للأسئلة الموضوعية (اختيار من متعدد وصح/خطأ)
+            $selectedOptionId = is_numeric($studentVal) ? (int) $studentVal : null;
+            $correctOption = $question->options->firstWhere('is_correct', true);
+            $isCorrect = $selectedOptionId && $correctOption && ($correctOption->option_id === $selectedOptionId);
+            if ($isCorrect) {
+                $earnedMarks += $qMarks;
+                $correctQuestionsCount++;
             }
-        } catch (\Exception $e) {
-            if (($metric->tab_switches ?? 0) >= 3 || ($metric->mouse_leaves ?? 0) >= 5) {
-                return ['is_cheating' => true, 'confidence' => 0.88, 'reason' => 'Excessive Tab/Focus Switching'];
-            }
+            StudentAnswer::create([
+                'attempt_id' => $attempt->attempt_id,
+                'question_id' => $question->question_id,
+                'selected_option_id' => $selectedOptionId,
+                'essay_answer' => null,
+                'is_correct' => $isCorrect,
+                'awarded_marks' => $isCorrect ? $qMarks : 0,
+            ]);
+        }
+    }
+    $scorePercentage = $totalPossibleMarks > 0 ? round(($earnedMarks / $totalPossibleMarks) * 100, 2) : 0;
+    $durationSeconds = max(1, now()->diffInSeconds($attempt->started_at));
+    $metric = DB::table('behavior_logs')->where('attempt_id', $attempt->attempt_id)->first();
+    $aiResult = $this->runAiDecisionTree($metric, $durationSeconds);
+    $isFlagged = $attempt->is_flagged || ($aiResult['is_cheating'] ?? false);
+    $attempt->update([
+        'ended_at' => now(),
+        'score' => $scorePercentage,
+        'is_flagged' => $isFlagged,
+    ]);
+    if ($aiResult['is_cheating'] ?? false) {
+        DB::table('suspicious_alerts')->insert([
+            'attempt_id' => $attempt->attempt_id,
+            'alert_type' => $aiResult['reason'] ?? 'AI Decision Tree Anomaly',
+            'confidence_score' => $aiResult['confidence'] ?? 0.85,
+            'created_at' => now(),
+        ]);
+    }
+    $visible = $this->isResultVisible($attempt->quiz);
+
+    return response()->json([
+        'attempt_id' => $attempt->attempt_id,
+        'quizTitle' => $attempt->quiz->title,
+        'resultVisible' => $visible,
+        'answersVisible' => $visible && (bool) ($attempt->quiz->show_answers ?? true),
+        'releaseMode' => $attempt->quiz->result_release_mode,
+        'totalQuestions' => $questions->count(),
+        'correctAnswers' => $correctQuestionsCount,
+        'earnedMarks' => $visible ? $earnedMarks : null,
+        'totalMarks' => $totalPossibleMarks,
+        'percentage' => $visible ? $scorePercentage : null,
+        'isFlagged' => $isFlagged,
+    ]);
+}
+
+// دالة الاتصال بخدمة بايثون (Decision Tree) لتحليل سلوك الطالب مع خطة احتياطية
+private function runAiDecisionTree($metric, $durationSeconds)
+{
+    try {
+        $response = Http::timeout(3)->post('127.0.0', [
+            'tab_switches' => $metric->tab_switches ?? 0,
+            'mouse_leaves' => $metric->mouse_leaves ?? 0,
+            'gaze_deviations' => $metric->gaze_deviation_count ?? 0,
+            'duration_seconds' => $durationSeconds,
+        ]);
+        if ($response->successful()) {
+            return $response->json();
+        }
+    } catch (\Exception $e) {
+        if (($metric->tab_switches ?? 0) >= 3 || ($metric->mouse_leaves ?? 0) >= 5) {
+            return ['is_cheating' => true, 'confidence' => 0.88, 'reason' => 'Excessive Tab/Focus Switching'];
+        }
+    }
+
+    return ['is_cheating' => false, 'confidence' => 0.12];
+}
+
+// دالة تجلب نتائج الطالب السابقة مع الدرجة الفعلية والدرجة الكلية
+public function myResults(Request $request)
+{
+    $attempts = QuizAttempt::where('user_id', $request->user()->user_id)
+    ->whereNotNull('ended_at')
+    ->with('quiz')
+    ->orderByDesc('attempt_id')
+    ->get()
+    ->map(function ($attempt) {
+        $visible = $attempt->quiz ? $this->isResultVisible($attempt->quiz) : true;
+        $attempt->result_visible = $visible;
+        $attempt->answers_visible = $visible && (bool) ($attempt->quiz->show_answers ?? true);
+        $earnedMarks = StudentAnswer::where('attempt_id', $attempt->attempt_id)->sum('awarded_marks');
+        $totalMarks = DB::table('quiz_questions')->where('quiz_id', $attempt->quiz_id)->sum('marks');
+        if ($attempt->quiz && $attempt->quiz->exam_mode === 'sectioned' && $attempt->quiz->section_rules) {
+            $raw = json_decode($attempt->quiz->section_rules, true) ?: [];
+            $secs = $raw['sections'] ?? $raw;
+            $totalMarks = collect($secs)->sum(fn ($r) => ($r['count'] ?? 0) * ($r['marks_each'] ?? 1));
+        } elseif ($attempt->quiz && $attempt->quiz->exam_mode === 'random_pool' && $attempt->quiz->section_rules) {
+            $rule = json_decode($attempt->quiz->section_rules, true) ?: [];
+            $totalMarks = ($rule['random_count'] ?? 0) * ($rule['marks_each'] ?? 1);
+        }
+        $attempt->earned_marks = $visible ? (float) $earnedMarks : null;
+        $attempt->total_marks = (float) ($totalMarks > 0 ? $totalMarks : 100);
+        if (! $visible) {
+            $attempt->score = null;
         }
 
-        return ['is_cheating' => false, 'confidence' => 0.12];
-    }
+        return $attempt;
+    });
 
-    // دالة تجلب نتائج الطالب السابقة مع الدرجة الفعلية والدرجة الكلية
-    public function myResults(Request $request)
-    {
-        $attempts = QuizAttempt::where('user_id', $request->user()->user_id)
-            ->whereNotNull('ended_at')
-            ->with('quiz')
-            ->orderByDesc('attempt_id')
-            ->get()
-            ->map(function ($attempt) {
-                $visible = $attempt->quiz ? $this->isResultVisible($attempt->quiz) : true;
-                $attempt->result_visible = $visible;
-                $attempt->answers_visible = $visible && (bool) ($attempt->quiz->show_answers ?? true);
-
-                $earnedMarks = StudentAnswer::where('attempt_id', $attempt->attempt_id)->sum('awarded_marks');
-                $totalMarks = DB::table('quiz_questions')->where('quiz_id', $attempt->quiz_id)->sum('marks');
-
-                if ($attempt->quiz && $attempt->quiz->exam_mode === 'sectioned' && $attempt->quiz->section_rules) {
-                    $raw = json_decode($attempt->quiz->section_rules, true) ?: [];
-                    $secs = $raw['sections'] ?? $raw;
-                    $totalMarks = collect($secs)->sum(fn ($r) => ($r['count'] ?? 0) * ($r['marks_each'] ?? 1));
-                } elseif ($attempt->quiz && $attempt->quiz->exam_mode === 'random_pool' && $attempt->quiz->section_rules) {
-                    $rule = json_decode($attempt->quiz->section_rules, true) ?: [];
-                    $totalMarks = ($rule['random_count'] ?? 0) * ($rule['marks_each'] ?? 1);
-                }
-
-                $attempt->earned_marks = $visible ? (float) $earnedMarks : null;
-                $attempt->total_marks = (float) ($totalMarks > 0 ? $totalMarks : 100);
-
-                if (! $visible) {
-                    $attempt->score = null;
-                }
-
-                return $attempt;
-            });
-
-        return response()->json($attempts);
-    }
+    return response()->json($attempts);
+}
 
 // دالة عرض ورقة إجابات الطالب لنفسه (إذا سمح المحاضر بإظهار النتيجة والإجابات)
 public function reviewAttempt(Request $request, $attemptId)
