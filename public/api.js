@@ -1,6 +1,18 @@
+
+/**
+ * ============================================================================
+ * ملف: public/api.js
+ * الوظيفة: طبقة الاتصال المركزية بين الواجهة الأمامية (Frontend) والخادم
+ *          (Laravel Backend API)، وتشمل:
+ *          1. دالة apiRequest لإرسال الطلبات وإرفاق رمز المصادقة (Bearer Token).
+ *          2. دالة logoutUser لإنهاء الجلسة ومسح بيانات التخزين المؤقت.
+ *          3. دالة exportRowsToCSV لتصدير الجداول والتقارير إلى ملفات Excel (CSV).
+ * ============================================================================
+ */
+
 const API_BASE_URL = "/api";
 
-// دالة موحدة لإرسال الطلبات إلى Laravel API مع التوكن
+// 1. دالة موحدة لإرسال جميع طلبات HTTP (GET, POST, PUT, DELETE) إلى الخادم مع التوكن
 async function apiRequest(endpoint, method = "GET", body = null) {
     const token = sessionStorage.getItem("authToken");
 
@@ -9,6 +21,7 @@ async function apiRequest(endpoint, method = "GET", body = null) {
         "Accept": "application/json"
     };
 
+    // إرفاق رمز الدخول (Sanctum Token) تلقائياً في ترويسة الطلب إذا كان المستخدم مسجلاً
     if (token) {
         headers["Authorization"] = `Bearer ${token}`;
     }
@@ -20,6 +33,7 @@ async function apiRequest(endpoint, method = "GET", body = null) {
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
 
+    // إعادة التوجيه إلى صفحة تسجيل الدخول تلقائياً في حال انتهاء صلاحية الجلسة (401)
     if (response.status === 401 && !endpoint.includes("/login")) {
         sessionStorage.clear();
         window.location.replace("index.html");
@@ -35,7 +49,7 @@ async function apiRequest(endpoint, method = "GET", body = null) {
     return data;
 }
 
-// دالة تسجيل الخروج ومسح الجلسة
+// 2. دالة تسجيل الخروج، إبطال التوكن في السيرفر، ومسح بيانات الجلسة
 function logoutUser() {
     apiRequest("/logout", "POST").finally(() => {
         sessionStorage.clear();
@@ -43,14 +57,14 @@ function logoutUser() {
     });
 }
 
-// تصدير أي مصفوفة بيانات إلى ملف CSV يفتح في Excel مع دعم اللغة العربية
+// 3. دالة تصدير أي جدول بيانات إلى ملف CSV يفتح في Excel مع دعم كامل للغة العربية
 function exportRowsToCSV(filename, headers, rows) {
     const escapeCell = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
     const csvLines = [
         headers.map(escapeCell).join(","),
         ...rows.map(row => row.map(escapeCell).join(","))
     ];
-    // إضافة \uFEFF (UTF-8 BOM) لضمان ظهور الحروف العربية بشكل سليم في Excel
+    // إضافة \uFEFF (UTF-8 BOM) لضمان قراءة الحروف العربية بشكل سليم في برنامج Excel
     const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
