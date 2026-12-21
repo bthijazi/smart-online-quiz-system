@@ -151,7 +151,15 @@
 
     <script src="api.js"></script>
     <script>
+        /**
+         * ============================================================================
+         * ملف: public/quiz.html
+         * الوظيفة: محرك تأدية الاختبار للطالب؛ يدير المؤقت التنازلي، التنقل بين
+         *          الصفحات، إيقاف الوقت عند انقطاع الإنترنت، والحماية ضد الغش.
+         * ============================================================================
+         */
         (() => {
+            // التحقق من صلاحية دخول الطالب ووجود رقم الاختبار المختار
             const user = JSON.parse(sessionStorage.getItem("currentUser") || "null");
             const quizId = sessionStorage.getItem("selectedQuizId");
             if (!user || user.role !== "student" || !quizId) {
@@ -159,6 +167,7 @@
                 return;
             }
 
+            // متغيرات حالة الجلسة والمراقبة السلوكية
             let attemptId = null;
             let quizData = null;
             let questions = [];
@@ -175,6 +184,7 @@
             let disconnectedAt = null;
             let hadSuspiciousActionBeforeDrop = false;
 
+            // دالة عرض إشعار تحذيري فوري للطالب عند رصد أي محاولة مخالفة
             function notifyWarning(msg) {
                 let warn = document.getElementById("antiCheatToast");
                 if (!warn) {
@@ -189,6 +199,7 @@
                 warn._t = setTimeout(() => { warn.style.display = "none"; }, 2800);
             }
 
+            // دالة إرسال مؤشرات السلوك لحظياً إلى الخادم لتسجيلها في behavior_logs
             function syncBehavior(extraCheat = false, cheatReason = "Unauthorized Copy/Paste Attempt") {
                 if (!attemptId || isSubmitting) return;
                 if (extraCheat) copyPasteAttempts++;
@@ -200,6 +211,7 @@
                 }).catch(() => { });
             }
 
+            // دالة تغشية الشاشة مؤقتاً وتسجيل تنبيه عند محاولة التقاط لقطة شاشة
             function triggerScreenshotAlert(reason) {
                 document.body.style.filter = "blur(12px)";
                 setTimeout(() => { document.body.style.filter = "none"; }, 2000);
@@ -207,6 +219,7 @@
                 syncBehavior(true, "Screenshot Attempt Detected");
             }
 
+            // منع تحديد النصوص، النسخ، القص، اللصق، والزر الأيمن للفأرة
             document.body.style.userSelect = "none";
             document.body.style.webkitUserSelect = "none";
 
@@ -223,6 +236,7 @@
                 notifyWarning("Right-Click is disabled during the exam!");
             });
 
+            // رصد أزرار التقاط الشاشة واختصارات لوحة المفاتيح المحظورة
             window.addEventListener("keyup", e => {
                 if (e.key === "PrintScreen" || e.code === "PrintScreen" || e.keyCode === 44) {
                     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -251,13 +265,12 @@
                     if (isCopyPaste) syncBehavior(true, "Unauthorized Copy/Paste Attempt");
                 }
             });
-
             window.addEventListener("blur", () => {
                 if (!document.hidden && attemptId && !isSubmitting) {
                     triggerScreenshotAlert("Screen capture tool / Window focus loss detected!");
                 }
             });
-
+            // دالة إدارة حالة انقطاع الإنترنت: إيقاف المؤقت لحماية وقت الطالب وكشف الفصل المتعمد
             function setNetworkPauseState(paused) {
                 isNetworkPaused = paused;
                 let banner = document.getElementById("netPauseBanner");
@@ -291,10 +304,9 @@
                     }
                 }
             }
-
             window.addEventListener("offline", () => setNetworkPauseState(true));
             window.addEventListener("online", () => setNetworkPauseState(false));
-
+            // إرسال نبضة اتصال (Heartbeat) كل 5 ثوانٍ للتأكد من استقرار الاتصال
             setInterval(async () => {
                 if (!attemptId || isSubmitting) return;
                 try {
@@ -304,7 +316,7 @@
                     setNetworkPauseState(true);
                 }
             }, 5000);
-
+            // دالة تهيئة الاختبار عند الفتح، جلب الأسئلة من السيرفر، وضبط المؤقت
             async function initExam() {
                 try {
                     const res = await apiRequest("/student/quizzes/" + quizId + "/start", "POST");
@@ -313,13 +325,11 @@
                     questions = quizData.questions || [];
                     perPage = Math.max(1, Number(quizData.questions_per_page || 1));
                     allowBacktrack = Boolean(quizData.allow_backtracking);
-
                     document.getElementById("examTitle").textContent = quizData.title;
                     if (!allowBacktrack) {
                         document.getElementById("prevPageBtn").style.display = "none";
                         document.getElementById("backtrackNotice").textContent = "🔒 Forward-only mode (No backtracking)";
                     }
-
                     let remainingSeconds = (quizData.duration_minutes || 30) * 60;
                     if (quizData.available_until) {
                         const deadlineMs = new Date(quizData.available_until.replace(" ", "T")).getTime();
@@ -337,17 +347,15 @@
                     window.location.replace("quizzes.html");
                 }
             }
-
+            // دالة تحديث جدول التنقل الجانبي وعداد الأسئلة المجابة
             function renderNavigator() {
                 const grid = document.getElementById("navigatorGrid");
                 grid.replaceChildren();
                 let answeredCount = 0;
-
                 questions.forEach((q, idx) => {
                     const val = answers[q.question_id];
                     const isAns = val !== undefined && val !== null && String(val).trim() !== "";
                     if (isAns) answeredCount++;
-
                     const pageOfQ = Math.floor(idx / perPage);
                     const btn = document.createElement("button");
                     btn.type = "button";
@@ -358,6 +366,7 @@
                 });
                 document.getElementById("answeredCounter").textContent = answeredCount + " / " + questions.length + " Questions answered";
             }
+            // دالة عرض أسئلة الصفحة الحالية وخياراتها (اختيار من متعدد، صح/خطأ، أو مقالي)
             function renderPage() {
                 const totalPages = Math.max(1, Math.ceil(questions.length / perPage));
                 const start = currentPage * perPage;
@@ -423,6 +432,7 @@
                 });
                 renderNavigator();
             }
+            // أزرار التنقل بين الصفحات والتسليم
             document.getElementById("prevPageBtn").addEventListener("click", () => {
                 if (allowBacktrack && currentPage > 0) {
                     currentPage--;
@@ -439,6 +449,7 @@
                 }
             });
             document.getElementById("topSubmitBtn").addEventListener("click", () => submitExam(false));
+            // دالة تسليم الإجابات إلى الخادم وحفظ النتيجة والانتقال لصفحة النتيجة
             async function submitExam(auto = false) {
                 if (isSubmitting) return;
                 if (!auto && !confirm("Are you sure you want to submit your examination?")) return;
@@ -459,6 +470,7 @@
                     alert("Submit error: " + e.message);
                 }
             }
+            // دالة المؤقت التنازلي مع دعم التوقف المؤقت عند انقطاع الإنترنت
             function startTimer(seconds) {
                 let rem = Math.max(0, Math.floor(seconds));
                 const el = document.getElementById("timerDisplay");
@@ -489,6 +501,7 @@
                     updateDisplay();
                 }, 1000);
             }
+            // رصد تبديل التبويبات وخروج مؤشر الماوس من نافذة الاختبار
             document.addEventListener("visibilitychange", () => {
                 if (document.hidden && attemptId && !isSubmitting) {
                     tabSwitches++;
