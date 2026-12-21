@@ -490,6 +490,14 @@
     <div class="toast hidden" id="toast"></div>
     <script src="api.js"></script>
     <script>
+        /**
+ * ============================================================================
+ * ملف: public/instructor-dashboard.html
+ * الوظيفة: لوحة تحكم المحاضر؛ تدير المساقات، بنك الأسئلة، معالج إنشاء
+ *          الاختبارات (3 مراحل)، نشر أو إخفاء النتائج والإجابات، وتصدير CSV.
+ * ============================================================================
+ */
+
         (() => {
             const currentUser = JSON.parse(sessionStorage.getItem("currentUser") || "null");
             if (!currentUser || currentUser.role !== "instructor") { window.location.replace("index.html"); return; }
