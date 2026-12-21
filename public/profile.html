@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,6 +9,7 @@
     <link rel="stylesheet" href="logo.css">
     <link rel="stylesheet" href="responsive.css">
 </head>
+
 <body>
     <header class="topbar">
         <a class="logo project-brand" href="dashboard.html">
@@ -56,31 +58,43 @@
 
     <script src="api.js"></script>
     <script>
-    (() => {
-        const user = JSON.parse(sessionStorage.getItem("currentUser") || "null");
-        if (!user) { window.location.replace("index.html"); return; }
+        /**
+       * ============================================================================
+       * ملف: public/profile.html
+       * الوظيفة: صفحة إدارة الملف الشخصي؛ تتيح للمستخدم تحديث اسمه الكامل وعرض
+       *          ملخص إنجازاته في الاختبارات.
+       * ============================================================================
+       */
+        (() => {
+            const user = JSON.parse(sessionStorage.getItem("currentUser") || "null");
+            if (!user) { window.location.replace("index.html"); return; }
 
-        document.getElementById("profAvatar").textContent = (user.name || "S").charAt(0).toUpperCase();
-        document.getElementById("profHeaderName").textContent = user.name;
-        document.getElementById("profHeaderEmail").textContent = user.email;
-        document.getElementById("profName").value = user.name;
-        document.getElementById("profEmail").value = user.email;
+            // تعبئة بيانات المستخدم الحالية في النموذج
+            document.getElementById("profAvatar").textContent = (user.name || "S").charAt(0).toUpperCase();
+            document.getElementById("profHeaderName").textContent = user.name;
+            document.getElementById("profHeaderEmail").textContent = user.email;
+            document.getElementById("profName").value = user.name;
+            document.getElementById("profEmail").value = user.email;
 
-        document.getElementById("profileForm").addEventListener("submit", async e => {
-            e.preventDefault();
-            const updated = await apiRequest("/profile", "PUT", { name: document.getElementById("profName").value.trim() });
-            sessionStorage.setItem("currentUser", JSON.stringify(updated));
-            document.getElementById("profHeaderName").textContent = updated.name;
-            document.getElementById("profMsg").textContent = "Profile updated successfully.";
-        });
+            // إرسال طلب تحديث الاسم إلى السيرفر وتحديث الجلسة
+            document.getElementById("profileForm").addEventListener("submit", async e => {
+                e.preventDefault();
+                const updated = await apiRequest("/profile", "PUT", { name: document.getElementById("profName").value.trim() });
+                sessionStorage.setItem("currentUser", JSON.stringify(updated));
+                document.getElementById("profHeaderName").textContent = updated.name;
+                document.getElementById("profMsg").textContent = "Profile updated successfully.";
+            });
 
-        apiRequest("/student/results").then(res => {
-            document.getElementById("profDone").textContent = res.length;
-            const vis = res.filter(r => r.result_visible && r.score !== null).map(r => Number(r.score));
-            document.getElementById("profAvg").textContent = (vis.length ? Math.round(vis.reduce((a, b) => a + b, 0) / vis.length) : 0) + "%";
-        });
-    })();
+            // حساب وعرض عدد الاختبارات المكتملة ومتوسط الدرجات
+            apiRequest("/student/results").then(res => {
+                document.getElementById("profDone").textContent = res.length;
+                const vis = res.filter(r => r.result_visible && r.score !== null).map(r => Number(r.score));
+                document.getElementById("profAvg").textContent = (vis.length ? Math.round(vis.reduce((a, b) => a + b, 0) / vis.length) : 0) + "%";
+            });
+        })();
+
     </script>
     <script src="lang.js"></script>
 </body>
+
 </html>
