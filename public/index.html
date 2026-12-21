@@ -67,47 +67,58 @@
 
    <script src="api.js"></script>
 <script>
-    "use strict";
+    /**
+ * ============================================================================
+ * ملف: public/index.html
+ * الوظيفة: صفحة تسجيل الدخول الموحدة؛ تتحقق من بيانات الاعتماد عبر API
+ *          وتحفظ التوكن وبيانات المستخدم ثم توجهه إلى لوحته حسب دوره.
+ * ============================================================================
+ */
+"use strict";
 
-    const loginForm = document.getElementById("loginForm");
-    const loginMessage = document.getElementById("loginMessage");
+const loginForm = document.getElementById("loginForm");
+const loginMessage = document.getElementById("loginMessage");
 
-    function getPageByRole(role) {
-        const pages = {
-            student: "dashboard.html",
-            instructor: "instructor-dashboard.html",
-            admin: "admin-dashboard.html"
-        };
-        return pages[role] || null;
-    }
+// دالة تحديد صفحة الوجهة بناءً على دور المستخدم (طالب، محاضر، أو أدمن)
+function getPageByRole(role) {
+    const pages = {
+        student: "dashboard.html",
+        instructor: "instructor-dashboard.html",
+        admin: "admin-dashboard.html"
+    };
+    return pages[role] || null;
+}
 
-    loginForm.addEventListener("submit", async function (event) {
-        event.preventDefault();
-        loginMessage.textContent = "Signing in...";
-        loginMessage.style.color = "#2563eb";
+// معالجة نموذج تسجيل الدخول وإرسال البريد وكلمة المرور إلى السيرفر
+loginForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    loginMessage.textContent = "Signing in...";
+    loginMessage.style.color = "#2563eb";
 
-        const email = document.getElementById("email").value.trim().toLowerCase();
-        const password = document.getElementById("password").value;
+    const email = document.getElementById("email").value.trim().toLowerCase();
+    const password = document.getElementById("password").value;
 
-        try {
-            const response = await apiRequest("/login", "POST", { email, password });
+    try {
+        const response = await apiRequest("/login", "POST", { email, password });
 
-            const destination = getPageByRole(response.user.role);
-            if (!destination) {
-                loginMessage.textContent = "Invalid account role.";
-                loginMessage.style.color = "#dc2626";
-                return;
-            }
-
-            sessionStorage.setItem("authToken", response.token);
-            sessionStorage.setItem("currentUser", JSON.stringify(response.user));
-
-            window.location.href = destination;
-        } catch (error) {
-            loginMessage.textContent = error.message || "Incorrect email or password.";
+        const destination = getPageByRole(response.user.role);
+        if (!destination) {
+            loginMessage.textContent = "Invalid account role.";
             loginMessage.style.color = "#dc2626";
+            return;
         }
-    });
+
+        // تخزين رمز المصادقة (Token) وبيانات المستخدم في ذاكرة الجلسة
+        sessionStorage.setItem("authToken", response.token);
+        sessionStorage.setItem("currentUser", JSON.stringify(response.user));
+
+        window.location.href = destination;
+    } catch (error) {
+        loginMessage.textContent = error.message || "Incorrect email or password.";
+        loginMessage.style.color = "#dc2626";
+    }
+});
+
 </script>
 
 </body>
