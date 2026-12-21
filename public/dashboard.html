@@ -119,10 +119,18 @@
 
     <script src="api.js"></script>
     <script>
+        /**
+      * ============================================================================
+      * ملف: public/dashboard.html
+      * الوظيفة: الصفحة الرئيسية للطالب؛ تعرض إحصائيات الأداء العام والاختبارات
+      *          المتاحة والمكتملة ومتوسط الدرجات.
+      * ============================================================================
+      */
         (() => {
             const user = JSON.parse(sessionStorage.getItem("currentUser") || "null");
             if (!user || user.role !== "student") { window.location.replace("index.html"); return; }
 
+            // عرض اسم الطالب والأحرف الأولى في الشريط الجانبي والعلوي
             const name = user.name || "Student";
             document.getElementById("sideName").textContent = name;
             document.getElementById("welcomeName").textContent = name.split(" ").at(0);
@@ -130,6 +138,7 @@
             document.getElementById("topAvatar").textContent = name.charAt(0).toUpperCase();
             document.getElementById("logoutLink").addEventListener("click", e => { e.preventDefault(); logoutUser(); });
 
+            // دالة جلب الاختبارات والنتائج من السيرفر وتحديث بطاقات الإحصائيات
             async function loadDashboard() {
                 try {
                     const [quizzes, results] = await Promise.all([apiRequest("/student/quizzes"), apiRequest("/student/results")]);
@@ -144,6 +153,7 @@
                     document.getElementById("perfBar").style.width = avg + "%";
                     document.getElementById("perfText").textContent = avg + "% Average Score";
 
+                    // عرض أحدث 4 اختبارات متاحة في اللوحة الرئيسية
                     const qBox = document.getElementById("dashQuizzesList");
                     qBox.replaceChildren();
                     if (!quizzes.length) qBox.innerHTML = "<p style='color:#64748b'>No quizzes published yet.</p>";
@@ -156,12 +166,11 @@
                         if (canStart) div.querySelector("button").addEventListener("click", () => { sessionStorage.setItem("selectedQuizId", q.quiz_id); window.location.href = "quiz.html"; });
                         qBox.appendChild(div);
                     });
-
-
                 } catch (e) { console.error(e); }
             }
             loadDashboard();
         })();
+
     </script>
     <script src="lang.js"></script>
 </body>
