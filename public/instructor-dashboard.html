@@ -515,12 +515,14 @@
             $("profileName").value = name;
             $("profileEmail").value = currentUser.email || "";
 
+             // عرض إشعار منبثق (Toast) لتأكيد نجاح العمليات للمحاضر
             function notify(msg) {
                 $("toast").textContent = msg;
                 $("toast").classList.remove("hidden");
                 setTimeout(() => $("toast").classList.add("hidden"), 2800);
             }
 
+             // تعبئة القوائم المنسدلة للمساقات في النماذج وفلاتر البحث
             function populateCourses() {
                 Array.of($("wizCourse"), $("bankQCourse"), $("bankCourseFilter")).forEach((sel, idx) => {
                     const prev = sel.value;
@@ -531,6 +533,7 @@
                 });
             }
 
+            // بناء صفوف جدول الاختبارات مع أزرار التعديل، إظهار النتائج،والإجابات
             function fillQuizzes(tbody, list) {
                 tbody.replaceChildren();
                 if (!list.length) {
@@ -597,6 +600,8 @@
                     tbody.appendChild(tr);
                 });
             }
+
+             // تحديث جميع الجداول والإحصائيات والفلاتر في لوحة المحاضر
             function renderAll() {
                 $("statQuizzes").textContent = quizzesCache.length;
                 $("quizCount").textContent = quizzesCache.length + " quizzes";
@@ -676,6 +681,7 @@
                 exportRowsToCSV("instructor_student_results.csv", headers, rows);
             });
 
+           // جلب المساقات والاختبارات والأسئلة والنتائج من السيرفر بالتوازي
             async function loadAllData() {
                 try {
                     const [c, qz, qs, res] = await Promise.all([apiRequest("/courses"), apiRequest("/instructor/quizzes"), apiRequest("/instructor/questions"), apiRequest("/instructor/results")]);
@@ -690,6 +696,8 @@
                 });
                 if (step === 3) renderWizardStep3();
             }
+
+           // فتح معالج إنشاء أو تعديل الاختبار وتعبئة بياناته في المرحلة الأولى
             function openWizard(quiz = null) {
                 activeWizardQuizId = quiz ? quiz.quiz_id : null;
                 $("wizardModalTitle").textContent = quiz ? "Edit Quiz: " + quiz.title : "Create Quiz (3-Step Wizard)";
@@ -760,6 +768,8 @@
                     notify("Question added to bank!");
                 } catch (e) { notify(e.message); }
             });
+
+             // تجهيز المرحلة الثالثة من المعالج حسب نمط الاختبار (ثابت، عشوائي، أو
             function renderWizardStep3() {
                 const mode = $("wizExamMode").value;
                 const courseId = String($("wizCourse").value);
@@ -822,6 +832,8 @@
                     selPool.appendChild(row);
                 });
             }
+
+             // حفظ إعدادات الأسئلة والأقسام ونشر الاختبار أو حفظه
             async function finalizeWizard(publishFlag) {
                 const mode = $("wizExamMode").value;
                 const typeOrder = $("wizTypeOrder").value;
@@ -866,6 +878,8 @@
                 $("bankMcqBox").classList.toggle("hidden", t !== "mcq");
                 $("bankTfBox").classList.toggle("hidden", t !== "true_false");
             });
+
+            // فتح نافذة إضافة أو تعديل سؤال في بنك الأسئلة
             function openQuestionModal(q = null) {
                 $("questionForm").reset();
                 $("editingQuestionId").value = q ? String(q.question_id) : "";
