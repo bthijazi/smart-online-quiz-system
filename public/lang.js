@@ -1,9 +1,19 @@
+/**
+ * ============================================================================
+ * ملف: public/lang.js
+ * الوظيفة: محرك التعريب والترجمة الثنائية الفورية (English LTR / Arabic RTL).
+ *          يحتوي على قاموس المصطلحات الأكاديمية، ويترجم النصوص الثابتة
+ *          والديناميكية تلقائياً باستخدام MutationObserver مع حفظ لغة المستخدم.
+ * ============================================================================
+ */
 (() => {
     "use strict";
 
+  // مفتاح حفظ اللغة المختارة في ذاكرة المتصفح الدائمة
     const STORAGE_KEY = "soqs_proj_lang";
 
     const DICTIONARY = {
+
         // 1. تسجيل الدخول والعامة
 
         "Sign in to your examination portal": "سجّل الدخول إلى بوابة الاختبارات",
@@ -286,7 +296,7 @@
 
 
     };
-    // ترجمة النصوص الديناميكية التي تحتوي على أرقام أو أسماء متغيرة
+  // دالة ترجمة النصوص المتغيرة (مثل العدادات، الدرجات، وتنبيهات المراقبة الذكية)
     function translateDynamic(text) {
         const clean = text.replace(/\s+/g, " ").trim();
         if (DICTIONARY[clean]) return DICTIONARY[clean];
@@ -329,7 +339,10 @@
 
         return null;
     }
+
+    // دالة مسح جميع العقد النصية (Text Nodes) وحقول الإدخال في الصفحة وترجمتها
     function translateTextNodes(root) {
+         // استثناء أسماء المستخدمين الشخصية من الترجمة الآلية
         const SKIP_IDS = new Set(["userName", "welcomeName", "profileDisplayName", "sideName", "profHeaderName"]);
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
         let node;
@@ -354,6 +367,7 @@
             if (ph && DICTIONARY[ph]) el.setAttribute("placeholder", DICTIONARY[ph]);
         });
     }
+        // دالة حقن زر تبديل اللغة (🌐 العربية / 🌐 English) في أسفل القائمة الجانبية
 
     function injectToggleButton() {
         const sidebarBottom = document.querySelector(".sidebar-bottom");
@@ -377,7 +391,7 @@
         sidebarBottom.prepend(btn);
     }
 
-
+// ضبط اتجاه الصفحة المبدئي (RTL) قبل اكتمال التحميل لمنع وميض الشاشة
     if ((localStorage.getItem(STORAGE_KEY) || "en") === "ar") {
         document.documentElement.dir = "rtl";
         document.documentElement.lang = "ar";
@@ -387,7 +401,7 @@
         document.documentElement.dir = "rtl";
         document.documentElement.lang = "ar";
     }
-
+// دالة التهيئة الرئيسية ومراقبة التغييرات الديناميكية في الصفحة (MutationObserver)
     function initLanguage() {
         const lang = localStorage.getItem(STORAGE_KEY) || "en";
         document.documentElement.style.visibility = "visible";
