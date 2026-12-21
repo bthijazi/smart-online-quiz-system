@@ -11,6 +11,13 @@ use App\Models\StudentAnswer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * ============================================================================
+ * ملف: app/Http/Controllers/Api/InstructorController.php
+ * الوظيفة: متحكم المحاضر؛ يدير المساقات، بنك الأسئلة، معالج إنشاء وتعديل
+ *          الاختبارات، التحكم في إظهار الدرجات والإجابات، وتصحيح الأسئلة المقالية.
+ * ============================================================================
+ */
 class InstructorController extends Controller
 {
     // دالة تجلب جميع المساقات الدراسية المتاحة في النظام
@@ -47,7 +54,7 @@ class InstructorController extends Controller
         return response()->json($quizzes);
     }
 
-       // دالة إنشاء اختبار جديد (المرحلة الأولى من معالج المحاضر)
+    // دالة إنشاء اختبار جديد (المرحلة الأولى من معالج المحاضر)
     public function storeQuiz(Request $request)
     {
         $data = $request->validate([
@@ -179,7 +186,7 @@ class InstructorController extends Controller
         return response()->json(['message' => 'Quiz saved successfully.']);
     }
 
-        // دالة تسمح للمحاضر بإظهار أو إخفاء نتائج الاختبار عن الطلاب في أي وقت
+    // دالة تسمح للمحاضر بإظهار أو إخفاء نتائج الاختبار عن الطلاب في أي وقت
     public function releaseQuizResults($id)
     {
         $quiz = Quiz::findOrFail($id);
@@ -195,7 +202,6 @@ class InstructorController extends Controller
             'results_released' => $newState,
         ]);
     }
-
 
     // دالة حذف اختبار بالكامل
     public function deleteQuiz($id)
@@ -244,7 +250,6 @@ class InstructorController extends Controller
             'question_text' => $data['text'],
             'marks' => $data['marks'] ?? 1.00,
         ]);
-
         if ($data['question_type'] === 'mcq') {
             $letters = ['A', 'B', 'C', 'D'];
             foreach (($data['options'] ?? []) as $index => $optText) {
@@ -266,81 +271,77 @@ class InstructorController extends Controller
         return response()->json($question->load('options'), 201);
     }
 
-        // دالة تعديل بيانات سؤال موجود في بنك الأسئلة (المساق، المحاضرة، النص، أو الخيارات)
-    public function updateQuestion(Request $request, $id)
-    {
-        $question = Question::findOrFail($id);
-
-        $data = $request->validate([
-            'course_id' => 'required|integer',
-            'lecture_name' => 'nullable|string|max:120',
-            'question_type' => 'required|in:mcq,true_false,essay',
-            'text' => 'required|string',
-            'marks' => 'nullable|numeric|min:0.5',
-            'options' => 'nullable|array',
-            'correctAnswer' => 'nullable|string',
-        ]);
-
-        $question->update([
-            'course_id' => $data['course_id'],
-            'lecture_name' => trim((string) ($data['lecture_name'] ?? 'Lecture 1')) ?: 'Lecture 1',
-            'question_type' => $data['question_type'],
-            'question_text' => $data['text'],
-            'marks' => $data['marks'] ?? 1.00,
-        ]);
-
-        QuestionOption::where('question_id', $question->question_id)->delete();
-
-        if ($data['question_type'] === 'mcq') {
-            $letters = ['A', 'B', 'C', 'D'];
-            foreach (($data['options'] ?? []) as $index => $optText) {
-                if (trim((string) $optText) === '') {
-                    continue;
-                }
-                QuestionOption::create([
-                    'question_id' => $question->question_id,
-                    'option_text' => $optText,
-                    'is_correct' => (($letters[$index] ?? '') === strtoupper((string) $data['correctAnswer'])),
-                ]);
+// دالة تعديل بيانات سؤال موجود في بنك الأسئلة (المساق، المحاضرة، النص، أو الخيارات)
+public function updateQuestion(Request $request, $id)
+{
+    $question = Question::findOrFail($id);
+    $data = $request->validate([
+        'course_id' => 'required|integer',
+        'lecture_name' => 'nullable|string|max:120',
+        'question_type' => 'required|in:mcq,true_false,essay',
+        'text' => 'required|string',
+        'marks' => 'nullable|numeric|min:0.5',
+        'options' => 'nullable|array',
+        'correctAnswer' => 'nullable|string',
+    ]);
+    $question->update([
+        'course_id' => $data['course_id'],
+        'lecture_name' => trim((string) ($data['lecture_name'] ?? 'Lecture 1')) ?: 'Lecture 1',
+        'question_type' => $data['question_type'],
+        'question_text' => $data['text'],
+        'marks' => $data['marks'] ?? 1.00,
+    ]);
+    QuestionOption::where('question_id', $question->question_id)->delete();
+    if ($data['question_type'] === 'mcq') {
+        $letters = ['A', 'B', 'C', 'D'];
+        foreach (($data['options'] ?? []) as $index => $optText) {
+            if (trim((string) $optText) === '') {
+                continue;
             }
-        } elseif ($data['question_type'] === 'true_false') {
-            $ans = strtolower((string) $data['correctAnswer']);
-            QuestionOption::create(['question_id' => $question->question_id, 'option_text' => 'True', 'is_correct' => ($ans === 'true' || $ans === 'a')]);
-            QuestionOption::create(['question_id' => $question->question_id, 'option_text' => 'False', 'is_correct' => ($ans === 'false' || $ans === 'b')]);
+            QuestionOption::create([
+                'question_id' => $question->question_id,
+                'option_text' => $optText,
+                'is_correct' => (($letters[$index] ?? '') === strtoupper((string) $data['correctAnswer'])),
+            ]);
         }
-
-        return response()->json($question->load('options'));
+    } elseif ($data['question_type'] === 'true_false') {
+        $ans = strtolower((string) $data['correctAnswer']);
+        QuestionOption::create(['question_id' => $question->question_id, 'option_text' => 'True', 'is_correct' => ($ans === 'true' || $ans === 'a')]);
+        QuestionOption::create(['question_id' => $question->question_id, 'option_text' => 'False', 'is_correct' => ($ans === 'false' || $ans === 'b')]);
     }
 
-    // دالة حذف سؤال من بنك الأسئلة
-    public function deleteQuestion($id)
-    {
-        Question::findOrFail($id)->delete();
+    return response()->json($question->load('options'));
+}
 
-        return response()->json(['message' => 'Question deleted']);
-    }
+// دالة حذف سؤال من بنك الأسئلة
+public function deleteQuestion($id)
+{
+    Question::findOrFail($id)->delete();
 
-    // دالة تجلب جميع نتائج الطلاب للمحاضر
-    public function getResults()
-    {
-        $attempts = QuizAttempt::whereNotNull('ended_at')
-            ->with(['user', 'quiz'])
-            ->orderByDesc('attempt_id')
-            ->get()
-            ->map(function ($attempt) {
-                $attempt->behavior = DB::table('behavior_logs')->where('attempt_id', $attempt->attempt_id)->first();
-                $alerts = DB::table('suspicious_alerts')
-                    ->where('attempt_id', $attempt->attempt_id)
-                    ->pluck('alert_type')
-                    ->unique()
-                    ->implode(' + ');
-                $attempt->latest_alert = $alerts ? (object) ['alert_type' => $alerts] : null;
+    return response()->json(['message' => 'Question deleted']);
+}
 
-                return $attempt;
-            });
+// دالة تجلب جميع نتائج الطلاب للمحاضر مع تنبيهات المراقبة الذكية
+public function getResults()
+{
+    $attempts = QuizAttempt::whereNotNull('ended_at')
+    ->with(['user', 'quiz'])
+    ->orderByDesc('attempt_id')
+    ->get()
+    ->map(function ($attempt) {
+        $attempt->behavior = DB::table('behavior_logs')->where('attempt_id', $attempt->attempt_id)->first();
+        $alerts = DB::table('suspicious_alerts')
+        ->where('attempt_id', $attempt->attempt_id)
+        ->pluck('alert_type')
+        ->unique()
+        ->implode(' + ');
+        $attempt->latest_alert = $alerts ? (object) ['alert_type' => $alerts] : null;
 
-        return response()->json($attempts);
-    }
+        return $attempt;
+    });
+
+    return response()->json($attempts);
+}
 
 // دالة عرض ورقة إجابات الطالب بالتفصيل للمحاضر والأدمن
 public function reviewAttempt($attemptId)
