@@ -246,6 +246,14 @@
         </div>
     </div>
 
+    /**
+ * ============================================================================
+ * ملف: public/admin-dashboard.html
+ * الوظيفة: لوحة تحكم مدير النظام؛ تدير الإحصائيات، حسابات الطلاب والمحاضرين،
+ *          مراقبة الاختبارات وتنبيهات الغش، تصدير التقارير CSV، والنسخ الاحتياطي.
+ * ============================================================================
+ */
+
     <script src="api.js"></script>
     <script>
         (() => {
@@ -261,6 +269,7 @@
                 $("adminMessage").classList.remove("hidden");
             }
 
+            // جلب الإحصائيات العامة والمستخدمين والاختبارات والنتائج من السيرفر
             async function loadAdminData() {
                 try {
                     const [stats, users, quizzes, results] = await Promise.all([
@@ -277,6 +286,7 @@
                 } catch (e) { showMessage("Error: " + e.message); }
             }
 
+             // بناء جدول حسابات المستخدمين مع أزرار التعديل والحذف
             function fillUsersTable(tbody, list) {
                 tbody.replaceChildren();
                 if (!list.length) {
@@ -304,6 +314,8 @@
                 fillUsersTable($("userRows"), usersCache);
                 fillUsersTable($("instructorRows"), usersCache.filter(u => u.role === "instructor"));
             }
+
+             // عرض أحدث الاختبارات وإدارة جميع الاختبارات المنشورة والمسودات
             function renderQuizzes() {
                 $("recentQuizRows").replaceChildren();
                 quizzesCache.slice(0, 5).forEach(q => {
@@ -328,6 +340,8 @@
                     $("quizRows").appendChild(tr);
                 });
             }
+
+             // عرض سجل جميع محاولات الطلاب وتنبيهات المراقبة الذكية (AI Proctoring)
             function renderResults() {
                 $("resultsTotal").textContent = resultsCache.length;
                 $("resultsAverage").textContent = resultsCache.length ? Math.round(resultsCache.reduce((s, r) => s + Number(r.score || 0), 0) / resultsCache.length) + "%" : "—";
@@ -354,6 +368,8 @@
                 $("resultCount").textContent = filtered.length + " result(s)";
             }
             const modal = $("userModal");
+
+           // فتح نافذة إضافة أو تعديل حساب طالب أو محاضر
             function openModal(user = null, role = "student") {
                 $("userForm").reset();
                 $("editingUserId").value = user ? user.id : "";
